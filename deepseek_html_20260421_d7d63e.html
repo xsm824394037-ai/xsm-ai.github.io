@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>建科云 · 生产院汇总表</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        body {
+            margin: 20px;
+            background: #f5f7fb;
+        }
+        .container {
+            max-width: 100%;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            padding: 20px 24px;
+        }
+
+        /* 标题区 */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .header h2 {
+            margin: 0;
+            font-weight: 600;
+            font-size: 1.6rem;
+            color: #1e293b;
+            letter-spacing: 0.5px;
+        }
+        .badge {
+            background: #e6edf5;
+            padding: 6px 14px;
+            border-radius: 30px;
+            color: #0b3b5c;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        /* 筛选栏 */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 20px 30px;
+            background: #f8fafc;
+            padding: 18px 20px;
+            border-radius: 14px;
+            margin-bottom: 24px;
+            border: 1px solid #e2e8f0;
+        }
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+            min-width: 160px;
+        }
+        .filter-item label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+        .filter-item input, .filter-item select {
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            background: white;
+            transition: all 0.15s;
+        }
+        .filter-item input:focus, .filter-item select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+        }
+        .checkbox-item {
+            flex-direction: row;
+            align-items: center;
+            gap: 10px;
+            margin-top: 6px;
+        }
+        .checkbox-item label {
+            margin-bottom: 0;
+            text-transform: none;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .checkbox-item input {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        .filter-actions {
+            display: flex;
+            gap: 12px;
+            margin-left: auto;
+        }
+        .btn {
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: none;
+            cursor: pointer;
+            background: white;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            transition: 0.15s;
+        }
+        .btn-primary {
+            background: #1e4bd2;
+            border: 1px solid #1e4bd2;
+            color: white;
+            box-shadow: 0 4px 8px rgba(30,75,210,0.2);
+        }
+        .btn-primary:hover {
+            background: #163bb5;
+        }
+        .btn:hover {
+            background: #f1f5f9;
+        }
+
+        /* 表格容器 — 横向滚动 */
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 8px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            background: white;
+        }
+
+        /* 表格设计 */
+        .summary-table {
+            width: max-content;
+            min-width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            table-layout: auto;
+            white-space: nowrap;
+        }
+        .summary-table th {
+            background: #f1f5f9;
+            color: #0f172a;
+            font-weight: 600;
+            padding: 14px 10px;
+            border-bottom: 2px solid #cbd5e1;
+            border-right: 1px solid #d1d9e6;
+            text-align: center;
+            vertical-align: middle;
+            position: relative;
+        }
+        .summary-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #e9eef4;
+            border-right: 1px solid #e2e8f0;
+            text-align: right;
+            background-color: white;
+        }
+        .summary-table td:first-child,
+        .summary-table th:first-child {
+            text-align: center;
+            background-color: #fafcff;
+            font-weight: 500;
+        }
+        .summary-table td:nth-child(2), /* 生产部门 */
+        .summary-table td:nth-child(3), /* 合同编号 */
+        .summary-table td:nth-child(4) { /* 合同名称 */
+            text-align: left;
+        }
+        .summary-table th:last-child,
+        .summary-table td:last-child {
+            border-right: none;
+        }
+        .summary-table tbody tr:hover td {
+            background-color: #f8fafc;
+        }
+        /* 层级表头颜色微调 */
+        .summary-table .level-1 {
+            background: #e2e8f0;
+        }
+        .summary-table .level-2 {
+            background: #eef2f6;
+        }
+        /* 合计行样式 */
+        .total-row td {
+            background: #f1f5f9 !important;
+            font-weight: 700;
+            border-top: 2px solid #b9c7da;
+        }
+        .footer-note {
+            margin-top: 16px;
+            font-size: 0.8rem;
+            color: #64748b;
+            display: flex;
+            justify-content: space-between;
+        }
+        .info-tip {
+            background: #f1f5f9;
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+        /* 数值格式化 */
+        .num {
+            font-feature-settings: "tnum";
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h2>📊 各生产院汇总表</h2>
+        <span class="badge">数据更新至 2026-04-21 · 仅展示有权限部门</span>
+    </div>
+
+    <!-- 筛选区域 (交互核心) -->
+    <div class="filter-bar">
+        <div class="filter-item">
+            <label>📅 期间（年月）</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="month" id="startMonth" value="2026-01" style="width:140px;">
+                <span>—</span>
+                <input type="month" id="endMonth" value="2026-04" style="width:140px;">
+            </div>
+        </div>
+        <div class="filter-item">
+            <label>🏢 生产部门</label>
+            <select id="deptSelect">
+                <option value="全部">全部部门 (模拟)</option>
+                <option value="建筑设计院">建筑设计院</option>
+                <option value="市政设计院">市政设计院</option>
+                <option value="勘察设计院" selected>勘察设计院</option>
+                <option value="工程监理事业部">工程监理事业部</option>
+                <option value="建科时代智能">湖北建科时代智能</option>
+            </select>
+        </div>
+        <div class="filter-item checkbox-item">
+            <input type="checkbox" id="showDetailCheck" checked>
+            <label>📋 显示全部项目明细 (合同编号空白也展示)</label>
+        </div>
+        <div class="filter-item">
+            <label>🔍 合同编号筛选</label>
+            <input type="text" id="contractSearch" placeholder="输入合同编号关键词" value="">
+        </div>
+        <div class="filter-actions">
+            <button class="btn" id="resetBtn">重置</button>
+            <button class="btn btn-primary" id="applyFilterBtn">应用筛选</button>
+        </div>
+    </div>
+
+    <!-- 表格主体 -->
+    <div class="table-wrapper">
+        <table class="summary-table" id="summaryTable">
+            <thead>
+                <!-- 第一层表头：主分类 -->
+                <tr>
+                    <th rowspan="3">序号</th>
+                    <th rowspan="3">生产部门</th>
+                    <th rowspan="3">合同编号</th>
+                    <th rowspan="3">合同名称</th>
+                    <th colspan="5" class="level-1">开票及回款</th>
+                    <th rowspan="3" class="level-1">其他收入<br>小计</th>
+                    <th colspan="11" class="level-1">成本费用</th>
+                    <th rowspan="3" class="level-1">集团<br>管理费</th>
+                    <th rowspan="3" class="level-1">税费<br>支出</th>
+                    <th rowspan="3" class="level-1">经营<br>结余</th>
+                    <th rowspan="3" class="level-1">零星合作<br>管理费</th>
+                    <th rowspan="3" class="level-1">+零星管理费<br>后利润</th>
+                </tr>
+                <!-- 第二层表头 -->
+                <tr>
+                    <th rowspan="2">本年开票额</th>
+                    <th colspan="4" class="level-2">本年回款（含产值划拨）</th>
+                    <th rowspan="2" class="level-2">支出小计</th>
+                    <th colspan="4" class="level-2">项目成本</th>
+                    <th colspan="6" class="level-2">部门费用</th>
+                </tr>
+                <!-- 第三层表头：细化 -->
+                <tr>
+                    <th>回款小计</th>
+                    <th>本年回款额</th>
+                    <th>内部划入</th>
+                    <th>内部划出</th>
+                    <th>项目成本小计</th>
+                    <th>专业分包</th>
+                    <th>劳务分包</th>
+                    <th>经营费</th>
+                    <th>部门费用小计</th>
+                    <th>人力成本</th>
+                    <th>招待费</th>
+                    <th>交通费</th>
+                    <th>评审/中标费</th>
+                    <th>办公及其他</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- 动态由js生成，保证交互更新 -->
+            </tbody>
+        </table>
+    </div>
+    <div class="footer-note">
+        <div>🔹 生产院仅可见本部门数据 · 灰色底为合计行</div>
+        <div class="info-tip">📌 公式：经营结余 = 本年回款额+其他收入-支出小计 ； 最终利润 = 经营结余+零星合作管理费</div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        "use strict";
+
+        // ---------- 模拟数据 ----------
+        // 模拟合同/项目数据 (包含不同部门、不同合同)
+        const mockRawData = [
+            { dept:"勘察设计院", contractNo:"KC-2025-088", contractName:"光谷科学岛勘察", invoice:1250000, paymentTotal:1380000, paymentCurr:1200000, transferIn:180000, transferOut:0, otherIncome:25000, 
+              costSubtotal:980000, projCostSub:620000, subProf:380000, subLabor:150000, operFee:90000, 
+              deptCostSub:220000, hrCost:120000, entertain:28000, traffic:32000, reviewFee:15000, office:25000,
+              mgmtFee:0, taxFee:0, looseProfit:0, casualMgt:45000, finalProfit:0 },
+            { dept:"勘察设计院", contractNo:"KC-2026-012", contractName:"滨江商务区详勘", invoice:680000, paymentTotal:700000, paymentCurr:680000, transferIn:20000, transferOut:0, otherIncome:0,
+              costSubtotal:510000, projCostSub:380000, subProf:220000, subLabor:100000, operFee:60000,
+              deptCostSub:95000, hrCost:55000, entertain:10000, traffic:12000, reviewFee:8000, office:10000,
+              mgmtFee:0, taxFee:0, looseProfit:0, casualMgt:12000, finalProfit:0 },
+            { dept:"市政设计院", contractNo:"SZ-2025-201", contractName:"高新大道改造", invoice:2100000, paymentTotal:2200000, paymentCurr:2000000, transferIn:200000, transferOut:0, otherIncome:50000,
+              costSubtotal:1680000, projCostSub:1150000, subProf:700000, subLabor:280000, operFee:170000,
+              deptCostSub:380000, hrCost:220000, entertain:45000, traffic:50000, reviewFee:25000, office:40000,
+              mgmtFee:0, taxFee:0, looseProfit:0, casualMgt:80000, finalProfit:0 },
+            { dept:"建筑设计院", contractNo:"JZ-2025-056", contractName:"未来城学校", invoice:950000, paymentTotal:960000, paymentCurr:900000, transferIn:60000, transferOut:0, otherIncome:15000,
+              costSubtotal:730000, projCostSub:480000, subProf:290000, subLabor:120000, operFee:70000,
+              deptCostSub:180000, hrCost:100000, entertain:22000, traffic:20000, reviewFee:13000, office:25000,
+              mgmtFee:0, taxFee:0, looseProfit:0, casualMgt:22000, finalProfit:0 },
+            { dept:"工程监理事业部", contractNo:"JL-2026-007", contractName:"跨江大桥监理", invoice:420000, paymentTotal:430000, paymentCurr:410000, transferIn:20000, transferOut:0, otherIncome:0,
+              costSubtotal:380000, projCostSub:260000, subProf:150000, subLabor:80000, operFee:30000,
+              deptCostSub:95000, hrCost:58000, entertain:8000, traffic:12000, reviewFee:7000, office:10000,
+              mgmtFee:0, taxFee:0, looseProfit:0, casualMgt:5000, finalProfit:0 },
+            { dept:"勘察设计院", contractNo:"", contractName:"零星项目-技术咨询", invoice:80000, paymentTotal:80000, paymentCurr:80000, transferIn:0, transferOut:0, otherIncome:0,
+              costSubtotal:45000, projCostSub:20000, subProf:0, subLabor:15000, operFee:5000,
+              deptCostSub:18000, hrCost:10000, entertain:2000, traffic:3000, reviewFee:1000, office:2000,
+              mgmtFee:0, taxFee:0, looseProfit:0, casualMgt:0, finalProfit:0 },
+            { dept:"建科时代智能", contractNo:"ZN-2025-033", contractName:"智慧园区BIM", invoice:530000, paymentTotal:540000, paymentCurr:520000, transferIn:20000, transferOut:0, otherIncome:8000,
+              costSubtotal:410000, projCostSub:280000, subProf:170000, subLabor:80000, operFee:30000,
+              deptCostSub:95000, hrCost:55000, entertain:10000, traffic:12000, reviewFee:8000, office:10000,
+              mgmtFee:0, taxFee:0, looseProfit:0, casualMgt:14000, finalProfit:0 }
+        ];
+
+        // 预处理：计算集团管理费、税费支出、经营结余、最终利润（根据汇总表公式）
+        // 注：汇总表中集团管理费 = (本年回款额 - 项目成本小计 - 经营费) * 系数 (不同部门系数不同)
+        // 税费支出 = (本年回款额 - 项目成本小计) * 0.07
+        // 经营结余 = 本年回款额 + 其他收入小计 - 支出小计
+        // 最终利润 = 经营结余 + 零星合作管理费
+        function enrichData(items) {
+            return items.map(item => {
+                const paymentCurr = item.paymentCurr;                // 本年回款额
+                const projCostSub = item.projCostSub;               // 项目成本小计
+                const operFee = item.operFee;                       // 经营费
+                const otherIncome = item.otherIncome;
+                const costSubtotal = item.costSubtotal;
+                const casualMgt = item.casualMgt;
+
+                // 确定管理费系数 (根据部门)
+                let mgmtRate = 0.3; // 默认
+                if (item.dept === '工程监理事业部') mgmtRate = 0.1;
+                else if (item.dept === '勘察设计院') mgmtRate = 0.3; // 可手动，模拟按0.3
+                else if (item.dept === '建科时代智能') mgmtRate = 0.3;
+                
+                const mgmtFeeBase = paymentCurr - projCostSub - operFee;
+                const mgmtFee = Math.max(0, mgmtFeeBase * mgmtRate);
+                
+                const taxFeeBase = paymentCurr - projCostSub;
+                const taxFee = Math.max(0, taxFeeBase * 0.07);
+                
+                const looseProfit = paymentCurr + otherIncome - costSubtotal;
+                const finalProfit = looseProfit + casualMgt;
+
+                return {
+                    ...item,
+                    mgmtFee: Math.round(mgmtFee),
+                    taxFee: Math.round(taxFee),
+                    looseProfit: Math.round(looseProfit),
+                    finalProfit: Math.round(finalProfit)
+                };
+            });
+        }
+
+        let masterData = enrichData(mockRawData);
+
+        // ---------- DOM 元素 ----------
+        const tbody = document.getElementById('tableBody');
+        const deptSelect = document.getElementById('deptSelect');
+        const showDetailCheck = document.getElementById('showDetailCheck');
+        const contractSearch = document.getElementById('contractSearch');
+        const applyBtn = document.getElementById('applyFilterBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const startMonth = document.getElementById('startMonth');
+        const endMonth = document.getElementById('endMonth');
+
+        // 渲染表格 (根据过滤条件)
+        function renderTable() {
+            const selectedDept = deptSelect.value;
+            const showAllDetail = showDetailCheck.checked;
+            const searchKeyword = contractSearch.value.trim().toLowerCase();
+
+            // 过滤数据
+            let filtered = masterData.filter(item => {
+                // 部门筛选
+                if (selectedDept !== '全部' && item.dept !== selectedDept) return false;
+                // 合同编号筛选 (精确查找包含)
+                if (searchKeyword && !item.contractNo.toLowerCase().includes(searchKeyword)) return false;
+                // 是否显示明细: 如果未勾选“显示全部项目明细”，则隐藏合同编号为空的行
+                if (!showAllDetail && item.contractNo === '') return false;
+                return true;
+            });
+
+            // 如果没有任何数据，显示空提示
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="26" style="text-align:center; padding:40px; color:#64748b;">暂无符合条件的数据，请调整筛选条件</td></tr>`;
+                return;
+            }
+
+            // 计算合计行数据
+            const totals = {
+                invoice:0, paymentTotal:0, paymentCurr:0, transferIn:0, transferOut:0,
+                otherIncome:0, costSubtotal:0, projCostSub:0, subProf:0, subLabor:0, operFee:0,
+                deptCostSub:0, hrCost:0, entertain:0, traffic:0, reviewFee:0, office:0,
+                mgmtFee:0, taxFee:0, looseProfit:0, casualMgt:0, finalProfit:0
+            };
+
+            filtered.forEach(r => {
+                totals.invoice += r.invoice;
+                totals.paymentTotal += r.paymentTotal;
+                totals.paymentCurr += r.paymentCurr;
+                totals.transferIn += r.transferIn;
+                totals.transferOut += r.transferOut;
+                totals.otherIncome += r.otherIncome;
+                totals.costSubtotal += r.costSubtotal;
+                totals.projCostSub += r.projCostSub;
+                totals.subProf += r.subProf;
+                totals.subLabor += r.subLabor;
+                totals.operFee += r.operFee;
+                totals.deptCostSub += r.deptCostSub;
+                totals.hrCost += r.hrCost;
+                totals.entertain += r.entertain;
+                totals.traffic += r.traffic;
+                totals.reviewFee += r.reviewFee;
+                totals.office += r.office;
+                totals.mgmtFee += r.mgmtFee;
+                totals.taxFee += r.taxFee;
+                totals.looseProfit += r.looseProfit;
+                totals.casualMgt += r.casualMgt;
+                totals.finalProfit += r.finalProfit;
+            });
+
+            // 生成行html
+            let html = '';
+            filtered.forEach((item, idx) => {
+                // 回款小计 = 本年回款额 + 划入 - 划出 (模拟展示，实际公式为G+H+I)
+                const backSubtotal = item.paymentCurr + item.transferIn - item.transferOut;
+                html += `<tr>
+                    <td>${idx+1}</td>
+                    <td>${item.dept}</td>
+                    <td>${item.contractNo || '—'}</td>
+                    <td>${item.contractName}</td>
+                    <td class="num">${item.invoice.toLocaleString()}</td>
+                    <td class="num">${backSubtotal.toLocaleString()}</td>
+                    <td class="num">${item.paymentCurr.toLocaleString()}</td>
+                    <td class="num">${item.transferIn.toLocaleString()}</td>
+                    <td class="num">${item.transferOut.toLocaleString()}</td>
+                    <td class="num">${item.otherIncome.toLocaleString()}</td>
+                    <td class="num">${item.costSubtotal.toLocaleString()}</td>
+                    <td class="num">${item.projCostSub.toLocaleString()}</td>
+                    <td class="num">${item.subProf.toLocaleString()}</td>
+                    <td class="num">${item.subLabor.toLocaleString()}</td>
+                    <td class="num">${item.operFee.toLocaleString()}</td>
+                    <td class="num">${item.deptCostSub.toLocaleString()}</td>
+                    <td class="num">${item.hrCost.toLocaleString()}</td>
+                    <td class="num">${item.entertain.toLocaleString()}</td>
+                    <td class="num">${item.traffic.toLocaleString()}</td>
+                    <td class="num">${item.reviewFee.toLocaleString()}</td>
+                    <td class="num">${item.office.toLocaleString()}</td>
+                    <td class="num">${item.mgmtFee.toLocaleString()}</td>
+                    <td class="num">${item.taxFee.toLocaleString()}</td>
+                    <td class="num">${item.looseProfit.toLocaleString()}</td>
+                    <td class="num">${item.casualMgt.toLocaleString()}</td>
+                    <td class="num"><strong>${item.finalProfit.toLocaleString()}</strong></td>
+                </tr>`;
+            });
+
+            // 合计行 (使用合计值)
+            const totalBackSub = totals.paymentCurr + totals.transferIn - totals.transferOut;
+            html += `<tr class="total-row">
+                <td colspan="4" style="text-align:left; padding-left:20px;">📌 当前视图合计</td>
+                <td class="num">${totals.invoice.toLocaleString()}</td>
+                <td class="num">${totalBackSub.toLocaleString()}</td>
+                <td class="num">${totals.paymentCurr.toLocaleString()}</td>
+                <td class="num">${totals.transferIn.toLocaleString()}</td>
+                <td class="num">${totals.transferOut.toLocaleString()}</td>
+                <td class="num">${totals.otherIncome.toLocaleString()}</td>
+                <td class="num">${totals.costSubtotal.toLocaleString()}</td>
+                <td class="num">${totals.projCostSub.toLocaleString()}</td>
+                <td class="num">${totals.subProf.toLocaleString()}</td>
+                <td class="num">${totals.subLabor.toLocaleString()}</td>
+                <td class="num">${totals.operFee.toLocaleString()}</td>
+                <td class="num">${totals.deptCostSub.toLocaleString()}</td>
+                <td class="num">${totals.hrCost.toLocaleString()}</td>
+                <td class="num">${totals.entertain.toLocaleString()}</td>
+                <td class="num">${totals.traffic.toLocaleString()}</td>
+                <td class="num">${totals.reviewFee.toLocaleString()}</td>
+                <td class="num">${totals.office.toLocaleString()}</td>
+                <td class="num">${totals.mgmtFee.toLocaleString()}</td>
+                <td class="num">${totals.taxFee.toLocaleString()}</td>
+                <td class="num">${totals.looseProfit.toLocaleString()}</td>
+                <td class="num">${totals.casualMgt.toLocaleString()}</td>
+                <td class="num"><strong>${totals.finalProfit.toLocaleString()}</strong></td>
+            </tr>`;
+
+            tbody.innerHTML = html;
+        }
+
+        // 重置筛选条件
+        function resetFilters() {
+            deptSelect.value = '勘察设计院';   // 默认展示勘察院 (符合图片示例)
+            showDetailCheck.checked = true;
+            contractSearch.value = '';
+            // 期间保留默认值
+            startMonth.value = '2026-01';
+            endMonth.value = '2026-04';
+            renderTable();
+        }
+
+        // 绑定事件
+        applyBtn.addEventListener('click', renderTable);
+        resetBtn.addEventListener('click', resetFilters);
+        
+        // 附加交互：回车搜索
+        contractSearch.addEventListener('keypress', (e) => {
+            if(e.key === 'Enter') {
+                renderTable();
+            }
+        });
+
+        // 部门切换时自动应用 (方便体验)
+        deptSelect.addEventListener('change', renderTable);
+        showDetailCheck.addEventListener('change', renderTable);
+
+        // 初始化渲染
+        (function init() {
+            // 设置默认部门为“勘察设计院”展示
+            deptSelect.value = '勘察设计院';
+            renderTable();
+        })();
+
+    })();
+</script>
+</body>
+</html>
